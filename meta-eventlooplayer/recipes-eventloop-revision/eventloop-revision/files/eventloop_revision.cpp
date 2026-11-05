@@ -9,6 +9,10 @@
 #include <condition_variable> // condition_variable
 #include <thread> //sleep_for, sleep_until, threads
 
+//  Enabling actual udp functionality requires including the following headers and linking with the appropriate libraries. However, for this example, we are simulating UDP sending with print statements, so these headers are not necessary.
+#include <sys/socket.h> // socket, sendto
+#include <arpa/inet.h> // sockaddr_in, inet_addr
+
 using namespace std;
 
 atomic<bool> enableError{false};
@@ -74,6 +78,8 @@ class EventLoop
         mutex queueMutex; // Mutex to protect access to the queues
 
         condition_variable cv; // Condition variable to notify the event loop of new tasks
+
+        chrono::steady_clock::time_point startLoop; // For elapsed time measurement
 };
 
 class CounterClock
@@ -109,7 +115,26 @@ int EventLoop::sendUdp(const string& ip,const uint16_t& port, const string& mesg
     }
     else
     {
-        cout << "Sending message : " << mesg << " to " << ip << ":" << port << endl;
+        int sockfd = socket(AF_INET, SOCK_DGRAM, 0);
+        if(sockfd<0)
+        {
+            cerr << "Error creating socket" << endl;
+            return -1;
+        }
+
+        // Set up the destination address structure
+        // sockaddr_in is cast to sockaddr* when passed to sendto. This is a common pattern in C/C++ networking code.
+        // Why? Because sendto expects a pointer to a sockaddr structure, and sockaddr_in is a specific type of sockaddr 
+        // that includes additional fields for IPv4 addresses. The cast allows the function to accept the more specific 
+        // structure while still adhering to the expected type.
+        sockaddr_in destAddr;
+        destAddr.sin_family = AF_INET;
+        destAddr.sin_port = htons(port);
+        destAddr.sin_addr.s_addr = inet_addr(ip.c_str());
+
+        sendto(sockfd, mesg.c_str(), mesg.size(), 0, (struct sockaddr*)&destAddr, sizeof(destAddr));
+        cout << "Sending message : " << mesg << " to " << ip << ":" << port << " at " << chrono::duration<double>(chrono::steady_clock::now() - startLoop).count() << " seconds." << endl; // works with c++14
+        // cout << "Sending message : " << mesg << " to " << ip << ":" << port << " at " << chrono::round<chrono::seconds>(chrono::steady_clock::now() - startLoop).count() << " seconds." << endl; // needs c++17
         return 0;
     }
 }
@@ -179,7 +204,7 @@ void EventLoop::sendEveryXseconds(string& ip, uint16_t& port, const string& mesg
 
 void EventLoop::run()
 {
-    
+    startLoop = chrono::steady_clock::now();
     // Makes atomic operations obvious.
     // Interview-friendly.
     while(!stopFlag.load())
@@ -295,7 +320,7 @@ int main()
 
     EventLoop loop;
 
-    CounterClock counter(loop);
+    // CounterClock counter(loop);
 
     string ip = "192.168.0.25";
     uint16_t port = 9000;
@@ -309,8 +334,9 @@ int main()
     loop.sendAfterXSeconds(ip, port, "Send C after 5 seconds", 5);
     loop.sendAfterXSeconds(ip, port, "Send D after 5 seconds", 5);
     loop.sendAfterXSeconds(ip, port, "Send E after 5 seconds", 5);
+    loop.sendAfterXSeconds(ip, port, "Send F after 3 seconds", 3);
     
-    // loop.sendEveryXseconds(ip, port, "Send F every 3 seconds", 3);
+    loop.sendEveryXseconds(ip, port, "Send G every 6 seconds", 6);
     
 
     // Note: There are two ways to run the event loop. One is to run it in the main thread and the other is to run it in a separate thread. Here we are running it in a separate thread.
@@ -324,20 +350,20 @@ int main()
     thread runThread(&EventLoop::run, &loop);
 
     // this_thread::sleep_for(chrono::seconds(15));
-    thread stopThread(&EventLoop::stop, &loop, 10);
+    thread stopThread(&EventLoop::stop, &loop, 20);
 
 
-    thread countingThread([&counter](){
-        counter.runCounter();
-    });
+    // thread countingThread([&counter](){
+    //     counter.runCounter();
+    // });
 
     this_thread::sleep_for(chrono::seconds(6));
-    loop.sendImmediately(ip, port, "Send G immediately", errorHandlerImmediate);
+    loop.sendImmediately(ip, port, "Send H immediately", errorHandlerImmediate);
 
 
     runThread.join();
     stopThread.join();
-    countingThread.join();
+    // countingThread.join();
 
     return 0;
 }

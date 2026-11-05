@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.10)
 
+# Using C++17 for round
+# set(CMAKE_CXX_STANDARD 17)
+# set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 project(Quantum_systems)
 
 add_executable(eventloop_revision eventloop_revision.cpp)
