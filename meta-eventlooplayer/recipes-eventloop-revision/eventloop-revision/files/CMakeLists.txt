@@ -4,15 +4,21 @@ cmake_minimum_required(VERSION 3.10)
 # set(CMAKE_CXX_STANDARD 17)
 # set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-project(Quantum_systems)
+project(Eventloop-Revision)
 
-add_executable(eventloop_revision eventloop_revision.cpp)
+set(SOURCE_LIST
+    eventloop_revision.cpp
+    )
+
+set(TARGET_NAME eventloop_revision)
+
+add_executable(${TARGET_NAME} ${SOURCE_LIST})
 
 # Required — links pthread for std::thread
 find_package(Threads REQUIRED)
-target_link_libraries(eventloop_revision Threads::Threads)
+target_link_libraries(${TARGET_NAME} Threads::Threads)
 
 # Required — installs binary to /usr/bin on Pi
-install(TARGETS eventloop_revision
+install(TARGETS ${TARGET_NAME}
     DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
