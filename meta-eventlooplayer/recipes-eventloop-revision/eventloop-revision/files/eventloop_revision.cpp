@@ -365,5 +365,13 @@ int main()
     stopThread.join();
     // countingThread.join();
 
+    cout << "Press any key to exit" << endl;
+    
+    // string anykey {};
+    // cin >> anykey;
+    cin.ignore();
+    cin.get();
+
     return 0;
 }
+
