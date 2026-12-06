@@ -9,6 +9,8 @@ require recipes-core/images/core-image-minimal.bb
 IMAGE_INSTALL:append = " \
     nano \
     eventloop-revision \
+    hello-mod \
+    kernel-modules \
 "
 
 # Development tools
